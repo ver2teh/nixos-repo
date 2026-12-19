@@ -261,4 +261,4 @@ Things that are specific to my setup and that you will want to change:
 Built on the work of the NixOS, home-manager, niri-flake, stylix, nixvim,
 sops-nix and Lanzaboote communities.
 
-Released under the MIT license, see `LICENSE`.
+Released under the GPL-3.0 license, see `LICENSE`.
