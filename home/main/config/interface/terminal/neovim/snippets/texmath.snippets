@@ -1,0 +1,471 @@
+# Snippets de maths LaTeX, partagés par tex et markdown (via "extends texmath")
+# Actifs seulement en contexte math() : voir config/snippets.nix
+# (dans un .md : entre $...$ ou $$...$$ ; dans un .tex : treesitter)
+# Options : i = au milieu d'un mot | A = auto | r = regex | w = limite de mot
+# `priority` reste actif jusqu'au suivant : on remet toujours 0 après.
+
+global !p
+def _ctx(fn, arg=''):
+	return str(vim.eval("luaeval('tex_ctx.%s(_A)', '%s')" % (fn, arg))) == '1'
+
+def math():
+	return _ctx('math')
+
+def comment():
+	return _ctx('comment')
+
+def env(name):
+	return _ctx('env', name)
+endglobal
+
+# ═══════════════════ Maths : indices, exposants, fractions ═══════════════════
+context "math()"
+snippet '([a-zA-Z])(\d)' "indice auto (x2 -> x_2)" wrA
+`!p snip.rv = match.group(1)`_`!p snip.rv = match.group(2)`
+endsnippet
+
+context "math()"
+snippet '([a-zA-Z])_(\d\d)' "indice auto 2 chiffres" wrA
+`!p snip.rv = match.group(1)`_{`!p snip.rv = match.group(2)`}
+endsnippet
+
+context "math()"
+snippet sr "^2" iA
+^2
+endsnippet
+
+context "math()"
+snippet cb "^3" iA
+^3
+endsnippet
+
+context "math()"
+snippet compl "complémentaire" iA
+^{c}
+endsnippet
+
+context "math()"
+snippet ^ "exposant" iA
+^{$1}$0
+endsnippet
+
+context "math()"
+snippet __ "indice" iA
+_{$1}$0
+endsnippet
+
+context "math()"
+snippet inv "inverse" iA
+^{-1}
+endsnippet
+
+context "math()"
+snippet // "fraction" iA
+\\frac{$1}{$2}$0
+endsnippet
+
+# fraction après 3/, 4ac/, 6\pi^2/, a_2/ ...
+context "math()"
+snippet '((\d+)|(\d*)(\\)?([a-zA-Z]+)((\^|_)(\{\d+\}|\d))*)/' "fraction (expression précédente)" wrA
+\\frac{`!p snip.rv = match.group(1)`}{$1}$0
+endsnippet
+
+# fraction après une parenthèse fermante : (a+b)/
+priority 1000
+context "math()"
+snippet '^.*\)/' "fraction ()" wrA
+`!p
+stripped = match.string[:-1]
+depth = 0
+i = len(stripped) - 1
+while True:
+	if stripped[i] == ')': depth += 1
+	if stripped[i] == '(': depth -= 1
+	if depth == 0: break
+	i -= 1
+snip.rv = stripped[0:i] + "\\frac{" + stripped[i+1:-1] + "}"
+`{$1}$0
+endsnippet
+priority 0
+
+# fraction sur la sélection visuelle (sélectionner, <Tab>, "/", <Tab>)
+context "math()"
+snippet / "fraction (sélection)" i
+\\frac{${VISUAL}}{$1}$0
+endsnippet
+
+# ═══════════════════ Maths : décorations ═══════════════════
+priority 10
+context "math()"
+snippet "bar" "bar" riA
+\\bar{$1}$0
+endsnippet
+priority 100
+context "math()"
+snippet "([a-zA-Z])bar" "bar (lettre précédente)" riA
+\\bar{`!p snip.rv=match.group(1)`}
+endsnippet
+priority 10
+context "math()"
+snippet "hat" "hat" riA
+\\hat{$1}$0
+endsnippet
+priority 100
+context "math()"
+snippet "([a-zA-Z])hat" "hat (lettre précédente)" riA
+\\hat{`!p snip.rv=match.group(1)`}
+endsnippet
+priority 0
+
+# vecteur : a,. ou a.,
+context "math()"
+snippet "(\\?\w+)(,;|;,)" "vecteur (postfixe)" riA
+\\vv{`!p snip.rv=match.group(1)`}
+endsnippet
+
+context "math()"
+snippet tt "texte dans une formule" iA
+\\text{$1}$0
+endsnippet
+
+context "math()"
+snippet sq "racine carrée" iA
+\\sqrt{$1}$0
+endsnippet
+
+context "math()"
+snippet ee "exponentielle" iA
+e^{$1}$0
+endsnippet
+
+# ═══════════════════ Maths : délimiteurs ═══════════════════
+context "math()"
+snippet "lr(" "left( right)" iA
+\\left( ${1} \\right)$0
+endsnippet
+
+context "math()"
+snippet "lr[" "left[ right]" iA
+\\left[ ${1} \\right]$0
+endsnippet
+
+context "math()"
+snippet "lr{" "left{ right}" iA
+\\left\\{ ${1} \\right\\}$0
+endsnippet
+
+context "math()"
+snippet "lr|" "left| right|" iA
+\\left| ${1} \\right|$0
+endsnippet
+
+# ═══════════════════ Maths : opérateurs ═══════════════════
+context "math()"
+snippet sum "somme" w
+\\sum_{${1:n=1}}^{${2:\\infty}} ${3}$0
+endsnippet
+
+context "math()"
+snippet prod "produit" w
+\\prod_{${1:n=1}}^{${2:\\infty}} ${3}$0
+endsnippet
+
+context "math()"
+snippet lim "limite" w
+\\lim_{${1:n} \\to ${2:\\infty}} $0
+endsnippet
+
+context "math()"
+snippet int "intégrale" w
+\\int ${1} \\, d${2:x}$0
+endsnippet
+
+context "math()"
+snippet dint "intégrale définie" w
+\\int_{${1:0}}^{${2:\\infty}} ${3} \\, d${4:x}$0
+endsnippet
+
+context "math()"
+snippet part "dérivée partielle" w
+\\frac{\\partial ${1:f}}{\\partial ${2:x}}$0
+endsnippet
+
+# sin, cos, ln... -> \sin, \cos, \ln (pas si déjà précédé d'un \ ou d'une lettre)
+context "math()"
+snippet '(?<![\\a-zA-Z])(arcsin|arccos|arctan|sinh|cosh|tanh|sin|cos|tan|log|ln|exp|det|max|min|sup|inf)' "fonction usuelle" rA
+\\`!p snip.rv = match.group(1)`
+endsnippet
+
+# ═══════════════════ Maths : symboles ═══════════════════
+context "math()"
+snippet @a "alpha" iA
+\\alpha
+endsnippet
+
+context "math()"
+snippet @b "beta" iA
+\\beta
+endsnippet
+
+context "math()"
+snippet @g "gamma" iA
+\\gamma
+endsnippet
+
+context "math()"
+snippet @G "Gamma" iA
+\\Gamma
+endsnippet
+
+context "math()"
+snippet @d "delta" iA
+\\delta
+endsnippet
+
+context "math()"
+snippet @D "Delta" iA
+\\Delta
+endsnippet
+
+context "math()"
+snippet @e "epsilon" iA
+\\epsilon
+endsnippet
+
+context "math()"
+snippet @z "zeta" iA
+\\zeta
+endsnippet
+
+context "math()"
+snippet @h "eta" iA
+\\eta
+endsnippet
+
+context "math()"
+snippet @t "theta" iA
+\\theta
+endsnippet
+
+context "math()"
+snippet @T "Theta" iA
+\\Theta
+endsnippet
+
+context "math()"
+snippet @k "kappa" iA
+\\kappa
+endsnippet
+
+context "math()"
+snippet @l "lambda" iA
+\\lambda
+endsnippet
+
+context "math()"
+snippet @L "Lambda" iA
+\\Lambda
+endsnippet
+
+context "math()"
+snippet @m "mu" iA
+\\mu
+endsnippet
+
+context "math()"
+snippet @n "nu" iA
+\\nu
+endsnippet
+
+context "math()"
+snippet @x "xi" iA
+\\xi
+endsnippet
+
+context "math()"
+snippet @p "pi" iA
+\\pi
+endsnippet
+
+context "math()"
+snippet @r "rho" iA
+\\rho
+endsnippet
+
+context "math()"
+snippet @s "sigma" iA
+\\sigma
+endsnippet
+
+context "math()"
+snippet @S "Sigma" iA
+\\Sigma
+endsnippet
+
+context "math()"
+snippet @f "phi" iA
+\\phi
+endsnippet
+
+context "math()"
+snippet @c "chi" iA
+\\chi
+endsnippet
+
+context "math()"
+snippet @y "psi" iA
+\\psi
+endsnippet
+
+context "math()"
+snippet @Y "Psi" iA
+\\Psi
+endsnippet
+
+context "math()"
+snippet @o "omega" iA
+\\omega
+endsnippet
+
+context "math()"
+snippet @O "Omega" iA
+\\Omega
+endsnippet
+
+context "math()"
+snippet -> "to" iA
+\\to
+endsnippet
+
+context "math()"
+snippet !> "mapsto" iA
+\\mapsto
+endsnippet
+
+context "math()"
+snippet => "implique" iA
+\\implies
+endsnippet
+
+context "math()"
+snippet =< "impliqué par" iA
+\\impliedby
+endsnippet
+
+context "math()"
+snippet <= "inférieur ou égal" iA
+\\leq
+endsnippet
+
+context "math()"
+snippet >= "supérieur ou égal" iA
+\\geq
+endsnippet
+
+context "math()"
+snippet != "différent" iA
+\\neq
+endsnippet
+
+context "math()"
+snippet ~~ "environ" iA
+\\approx
+endsnippet
+
+context "math()"
+snippet ... "points" iA
+\\dots
+endsnippet
+
+context "math()"
+snippet ** "point" iA
+\\cdot
+endsnippet
+
+context "math()"
+snippet xx "fois" iA
+\\times
+endsnippet
+
+context "math()"
+snippet ooo "infini" iA
+\\infty
+endsnippet
+
+context "math()"
+snippet EE "il existe" iA
+\\exists
+endsnippet
+
+context "math()"
+snippet AA "pour tout" iA
+\\forall
+endsnippet
+
+context "math()"
+snippet UU "union" iA
+\\cup
+endsnippet
+
+context "math()"
+snippet Nn "intersection" iA
+\\cap
+endsnippet
+
+context "math()"
+snippet RR "R" iA
+\\mathbb{R}
+endsnippet
+
+context "math()"
+snippet NN "N" iA
+\\mathbb{N}
+endsnippet
+
+context "math()"
+snippet ZZ "Z" iA
+\\mathbb{Z}
+endsnippet
+
+context "math()"
+snippet QQ "Q" iA
+\\mathbb{Q}
+endsnippet
+
+context "math()"
+snippet CC "C" iA
+\\mathbb{C}
+endsnippet
+
+context "math()"
+snippet bmat "matrice [ ]" w
+\\begin{bmatrix}
+	$1
+\\end{bmatrix}
+endsnippet
+
+context "math()"
+snippet pmat "matrice ( )" w
+\\begin{pmatrix}
+	$1
+\\end{pmatrix}
+endsnippet
+
+context "math()"
+snippet cases "cas" w
+\\begin{cases}
+	$1 & $2 \\\\
+	$3 & $4
+\\end{cases}
+endsnippet
+
+# entrée dans le mode math (identique en tex et en markdown)
+context "not math()"
+snippet mk "Maths en ligne" wA
+$${1}$`!p
+if t[2] and t[2][0] not in [',', '.', '?', '-', ' ']:
+	snip.rv = ' '
+else:
+	snip.rv = ''
+`$2
+endsnippet

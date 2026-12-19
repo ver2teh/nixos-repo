@@ -1,0 +1,70 @@
+# Snippets Markdown (UltiSnips)
+# Les maths ($...$, @a, //, sum, ...) viennent de texmath.snippets
+extends texmath
+
+# les blocs "global !p" ne sont pas hérités par "extends" : math() doit être
+# redéfinie ici pour les contextes de ce fichier (dm ci-dessous)
+global !p
+def math():
+    return str(vim.eval("luaeval('tex_ctx.math(_A)', '')")) == '1'
+endglobal
+
+# maths en bloc
+context "not math()"
+snippet dm "Maths en bloc" wA
+$$
+	$1
+$$
+$0
+endsnippet
+
+# ═══════════════════ Formatage ═══════════════════
+snippet bf "gras" w
+**${1:${VISUAL}}**$0
+endsnippet
+
+snippet it "italique" w
+*${1:${VISUAL}}*$0
+endsnippet
+
+snippet ic "code en ligne" w
+\`${1:${VISUAL}}\`$0
+endsnippet
+
+snippet link "lien" w
+[${1:${VISUAL:texte}}](${2:url})$0
+endsnippet
+
+snippet img "image" w
+![${1:alt}](${2:chemin})$0
+endsnippet
+
+# ═══════════════════ Blocs ═══════════════════
+# attention : un backtick doit être échappé (\`) dans un fichier UltiSnips
+snippet code "bloc de code" b
+\`\`\`${1:langage}
+${2:${VISUAL}}
+\`\`\`
+$0
+endsnippet
+
+snippet todo "case à cocher" b
+- [ ] ${1}
+endsnippet
+
+snippet tab "tableau" b
+| ${1:col1} | ${2:col2} |
+| --- | --- |
+| ${3} | ${4} |
+$0
+endsnippet
+
+snippet front "frontmatter" b
+---
+title: ${1}
+date: `!v strftime("%Y-%m-%d")`
+tags: [${2}]
+---
+
+$0
+endsnippet
